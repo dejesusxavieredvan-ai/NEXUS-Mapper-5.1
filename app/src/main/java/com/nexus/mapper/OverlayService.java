@@ -546,8 +546,8 @@ public class OverlayService extends Service {
         }
 
         /** O Android tirou ou devolveu a captura do ponteiro: solta a mira e os botoes do mouse que estavam apertados. */
-        @Override public void onPointerCaptureChanged(boolean has) {
-            super.onPointerCaptureChanged(has);
+        @Override public void onPointerCaptureChange(boolean has) {
+            super.onPointerCaptureChange(has);
             if (has) return;
             ctl.stop(); removeCallbacks(idle);
             for (int i = 0; i < MB_NAMES.length; i++) if ((last & MB_BITS[i]) != 0) press(MB_NAMES[i], false);
