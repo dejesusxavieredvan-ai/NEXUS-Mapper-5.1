@@ -1,0 +1,18 @@
+PASS com.nexus.mapper.AimControllerTest.firstMovePlacesFingerAtCenter
+PASS com.nexus.mapper.AimControllerTest.totalInjectedEqualsTotalInputAcrossManyWraps
+PASS com.nexus.mapper.AimControllerTest.largeSingleDeltaNeverLeavesRadiusAndDoesNotLoop
+PASS com.nexus.mapper.AimControllerTest.stopLiftsFingerOnce
+PASS com.nexus.mapper.AimControllerTest.thousandsOfCaptureReleaseCyclesDoNotDrift
+PASS com.nexus.mapper.AimControllerTest.smoothingStateSurvivesWrapButResetsAfterIdle
+PASS com.nexus.mapper.VistaMathTest.accelerationIncreasesFastMovement
+PASS com.nexus.mapper.VistaMathTest.defaultIsNeutralTimesBase
+PASS com.nexus.mapper.VistaMathTest.xAndYAreIndependent
+PASS com.nexus.mapper.VistaMathTest.invertYFlipsOnlyVertical
+PASS com.nexus.mapper.VistaMathTest.smoothingDelaysTheResponse
+PASS com.nexus.mapper.VistaMathTest.clampRejectsOutOfRangeValues
+PASS com.nexus.mapper.DelayPolicyTest.clampKeepsValueInsideConfiguredLimit
+PASS com.nexus.mapper.DelayPolicyTest.repeatUsesDefaultWhenOffOrZero
+PASS com.nexus.mapper.DelayPolicyTest.holdFollowsKeyWhenOff
+PASS com.nexus.mapper.DelayPolicyTest.debounceBlocksOnlyInsideWindow
+PASS com.nexus.mapper.DelayPolicyTest.zeroMeansNoArtificialDelay
+RESULTADO: 17 passaram, 0 falharam

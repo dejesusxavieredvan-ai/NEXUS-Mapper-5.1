@@ -1,0 +1,10 @@
+PACOTE DE ENTREGA PARA CLAUDE — NEXUS MAPPER
+
+1. Leia primeiro docs/INSTRUCOES_PARA_CLAUDE.md.
+2. Assista aos dois vídeos completos em referencias/ antes de implementar.
+3. Leia também os briefs e documentos de auditoria já existentes em docs/.
+4. Preserve integralmente o projeto e seus recursos, especialmente o módulo GXuco.
+5. Faça auditoria, correções, melhorias, testes e entrega documentada em etapas.
+6. Não declare como testado o que não foi validado. Se não houver dispositivo Android, informe as limitações.
+
+Os arquivos do projeto original foram mantidos. Este pacote acrescenta as instruções consolidadas e os dois vídeos de referência; também corrige o destinatário antigo “Crown/Crow” para “Claude” nos documentos de handoff.

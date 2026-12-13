@@ -1,0 +1,31 @@
+NEXUS Mapper 2.0 - APK com Shizuku + mapeamento por cima do jogo
+
+PRIMEIRO (uma vez, no site do GitHub):
+ 1. Entre em github.com
+ 2. Crie um repositorio NOVO e VAZIO chamado nexus-mapper (sem README, sem .gitignore)
+ 3. Settings > Developer settings > Personal access tokens > Tokens (classic)
+    > Generate new token > marque "repo" e "workflow" > copie o token
+
+NO TERMUX:
+ termux-setup-storage
+ pkg install -y unzip
+ unzip -o ~/storage/downloads/nexus-mapper-apk.zip -d ~/nexus
+ cd ~/nexus
+ bash enviar.sh
+ (usuario, nome do repositorio e token)
+
+DEPOIS: repositorio > aba Actions > Build APK > espere ficar verde
+ > baixe "NexusMapper-apk" em Artifacts > extraia > instale o app-debug.apk
+
+COMO USAR O APP:
+ 1. Abra o Shizuku e deixe ele rodando (depuracao sem fio)
+ 2. No NEXUS: toque em ATIVAR TUDO VIA SHIZUKU (permite o Shizuku e depois "sobrepor a outros apps")
+ 3. Monte seu layout na aba TECLAS (ja vem o padrao FPS)
+ 4. Toque em "Entrar no jogo": abre o Free Fire com a bolinha N por cima
+ 5. Bolinha N: Editar teclas (arrasta e aperta a tecla), Suspender/Retomar mapeamento, Fechar
+ Mouse: o mouse mexe a mira (botao "Mira (mouse)") e os botoes do mouse viram toques.
+
+Se o Build falhar, copie o texto do erro e mande pro Claude.
+
+
+V4.0: correção do retorno de autorização do Shizuku, atualização do estado na interface e diagnóstico da conexão do UserService. A validação final depende da compilação e teste no aparelho.

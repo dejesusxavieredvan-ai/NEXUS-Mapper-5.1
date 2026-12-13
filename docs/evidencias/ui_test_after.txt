@@ -1,0 +1,62 @@
+OK    abre sem erro []
+OK    home mostra Shizuku autorizado 
+OK    home detecta teclado e mouse 
+OK    seção edit 
+OK    seção prof 
+OK    seção perf 
+OK    seção dev 
+OK    seção set 
+OK    seção home 
+OK    tela começa limpa 
+OK    3 controles criados 
+OK    indica não salvo 
+OK    botão Salvar ativo 
+OK    X exclui só um controle ['vp7rzm4', '8jnhwuu']
+OK    desfazer exclusão 
+OK    Salvar limpa indicador 
+OK    persistiu no armazenamento 
+OK    enviou ao nativo 
+OK    slider e número iguais 
+OK    decimal rejeitado com explicação O NEXUS trabalha em passos de 1 ms (limite do Android); usei 0 ms. / 0
+OK    acima do máximo é limitado Limitado a 1000 ms (limite em Configurações).
+OK    repeat não se aplica a Toque 
+OK    delay da outra tecla independente 
+OK    engrenagem da Vista mostra X e Y 
+OK    modo da seta começa em Clique e vira Segurar 
+OK    Vista salva X/Y/invert no perfil {'sx': 80, 'sy': 30, 'invY': True, 'smooth': 0, 'accel': 0, 'gain': 1, 'mode': 'hold'}
+OK    modo Segurar da Vista salvo no perfil {'sx': 80, 'sy': 30, 'invY': True, 'smooth': 0, 'accel': 0, 'gain': 1, 'mode': 'hold'}
+OK    delay salvo no perfil {'on': True, 'ms': 150}
+OK    sem sensibilidade de câmera em set 
+OK    sem sensibilidade de câmera em perf 
+OK    sem sensibilidade de câmera em dev 
+OK    layout restaurado após reiniciar 
+OK    aviso de alterações não salvas 
+OK    restaurar salvo descarta alterações 
+OK    criar perfil 
+OK    duplicar perfil 
+OK    exportar formato nexus-profile 
+OK    importar perfil 
+OK    importar inválido recusado 
+OK    excluir perfil 
+OK    jogar chama o nativo com o pacote 
+OK    métricas reais exibidas 
+OK    HUD pede ao nativo 
+OK    FPS MAX: modo de jogo performance ['cmd game set --mode performance com.dts.freefireth', 'settings put system min_refresh_rate 120', 'settings put system peak_refresh_rate 120', 'settings get system peak_refresh_rate']
+OK    FPS MAX: trava no maior Hz suportado 
+OK    FPS MAX: resultado ✔ exibido 
+OK    Equilibrado: volta ao automático 
+OK    Limite de taxa: 90 Hz aplicado 
+OK    Limpar RAM mostra números medidos ✔ Processos em segundo plano encerrados (am kill-all)
+RAM livre: 1431 MB → 1659 MB (+228 MB, medido pelo Android)
+OK    sem Shizuku autorizado nada é executado 
+OK    capacidades listadas 
+OK    log de operações 
+OK    gráficos via shizuku 
+OK    estado notinstalled exibido 
+OK    estado notstarted exibido 
+OK    estado needperm exibido 
+OK    estado denied exibido 
+OK    estado unavailable exibido 
+OK    tema com imagens 
+erros de página: []
+TOTAL 59 FALHAS 0
