@@ -12,3 +12,7 @@ Mapeador de teclado e mouse para jogos no Android, via Shizuku. Interface em Web
 - Desconecta o serviço de shell de forma controlada ao encerrar a Activity.
 - Identifica desconexões do UserService no registro de operações.
 - Usa tag estável e versão nova para o UserService, evitando reutilizar uma instância antiga.
+
+
+## Versão 5.2
+Consulte `CHANGELOG_V5_2.md` e `docs/BUGS_E_AUDITORIA.md`. Esta é uma revisão candidata; testes em dispositivo real ainda são necessários.

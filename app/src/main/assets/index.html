@@ -98,7 +98,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const uid=()=>Math.random().toString(36).slice(2,9),clone=o=>JSON.parse(JSON.stringify(o)),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 // ---------- modelo ----------
 const defDl=()=>({act:{on:false,ms:0},rep:{on:false,ms:90},hold:{on:false,ms:50},deb:{on:false,ms:0}});
-const defVs=()=>({sx:50,sy:50,invY:false,smooth:0,accel:0,gain:1,mode:'click'});
+const defVs=()=>({sx:50,sy:50,invY:false,smooth:0,accel:0,gain:1});
 const mk=o=>Object.assign({id:uid(),l:'',k:'',t:'tap',x:50,y:50,s:44,v:false,dl:defDl()},o);
 const mkProf=(n,pkg)=>({id:uid(),n,pkg:pkg||'',b:[],vis:true,ts:Date.now()});
 const GAMES=[['Free Fire','com.dts.freefireth'],['Free Fire MAX','com.dts.freefiremax']];
@@ -240,13 +240,11 @@ function gearVista(b){b.vs=Object.assign(defVs(),b.vs||{});const v=b.vs;
  <div class="rw"><span>Tecla que prende/solta a seta</span><button id="vk">${b.k&&b.k!=='Mouse Mover'?esc(b.k):'(sempre presa)'} — trocar</button></div>
  ${F.map(f=>`<h4>${f[1]}</h4>${pairHTML('v'+f[0],f[2],f[3],f[4],v[f[0]],f[5])}`).join('')}
  <div class="rw"><span>Inverter eixo Y</span><label class="sw"><input type="checkbox" id="vi" ${v.invY?'checked':''}><i></i></label></div>
- <div class="rw"><span>Tecla da seta: Clique alterna / Segurar inverte enquanto apertada</span><button id="vm">${v.mode==='hold'?'Segurar':'Clique'} — trocar</button></div>
  <h4>Teste (arraste o dedo ou o mouse)</h4><div class="pad" id="vpad"><i id="vch" style="left:50%;top:50%"></i></div>
  <details><summary>Conversor de sensibilidade</summary><div class="rw"><span>DPI atual</span><input type="number" id="c0" value="800"></div><div class="rw"><span>Sensibilidade atual</span><input type="number" id="c1" value="50"></div><div class="rw"><span>DPI novo</span><input type="number" id="c2" value="1200"></div><div class="rw"><span>Sensibilidade nova</span><b id="c3">—</b></div></details>
  <div class="bt"><button id="rs">Restaurar padrão</button><button id="ok" class="pri">Concluir</button></div>`);
  F.forEach(f=>pair(m,'v'+f[0],{min:f[2],max:f[3],int:f[0]!=='gain',get:()=>v[f[0]],set:x=>{v[f[0]]=f[0]==='gain'?Math.round(x*10)/10:x},unit:f[5],after:()=>dirtyUI()}));
  m.querySelector('#vi').onchange=e=>{v.invY=e.target.checked;dirtyUI()};
- m.querySelector('#vm').onclick=()=>{v.mode=v.mode==='hold'?'click':'hold';dirtyUI();gearVista(b)};
  m.querySelector('#vk').onclick=()=>openKeys({title:'Tecla que prende/solta a seta',kb:true,free:true,pick:k=>{b.k=k==='@free'?'Mouse Mover':k;stage();dirtyUI();gearVista(b)}});
  const pad=m.querySelector('#vpad'),ch=m.querySelector('#vch'),st={x:0,y:0};let px=null,py=null,cx=pad.clientWidth/2,cy=75;
  pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);px=e.clientX;py=e.clientY;st.x=st.y=0};pad.onpointerup=pad.onpointercancel=()=>px=null;
@@ -258,7 +256,7 @@ const FMT={profile:'nexus-profile',backup:'nexus-backup',ver:1};
 function sanB(b){const t=TYPES.map(x=>x[0]);const o=mk({});o.id=uid();o.l=String(b.l||'').slice(0,14);o.k=String(b.k||'').slice(0,20);o.t=t.includes(b.t)?b.t:'tap';
  for(const [k,a,z] of [['x',0,100],['y',0,100],['s',28,110]])o[k]=cl(+b[k]||(k==='s'?44:50),a,z);for(const k of['ku','kd','kl','kr'])if(b[k])o[k]=String(b[k]).slice(0,12);o.v=!!b.v;if(b.tx!=null){o.tx=cl(+b.tx||0,0,100);o.ty=cl(+b.ty||0,0,100)}
  const d=defDl();if(b.dl)for(const k of Object.keys(d))if(b.dl[k]){d[k].on=!!b.dl[k].on;d[k].ms=cl(Math.round(+b.dl[k].ms||0),0,5000)}o.dl=d;
- if(b.vs){const v=defVs(),s=b.vs;v.sx=cl(+s.sx||50,1,100);v.sy=cl(+s.sy||50,1,100);v.smooth=cl(+s.smooth||0,0,90);v.accel=cl(+s.accel||0,0,100);v.gain=cl(+s.gain||1,0.1,5);v.invY=!!s.invY;v.mode=s.mode==='hold'?'hold':'click';o.vs=v}
+ if(b.vs){const v=defVs(),s=b.vs;v.sx=cl(+s.sx||50,1,100);v.sy=cl(+s.sy||50,1,100);v.smooth=cl(+s.smooth||0,0,90);v.accel=cl(+s.accel||0,0,100);v.gain=cl(+s.gain||1,0.1,5);v.invY=!!s.invY;o.vs=v}
  return o}
 function sanP(p){const q=mkProf(String(p.name||p.n||'Perfil importado').slice(0,40),String(p.pkg||'').slice(0,120));q.vis=p.vis!==false;q.b=(Array.isArray(p.b)?p.b:[]).slice(0,60).map(sanB);return q}
 const expP=p=>JSON.stringify({format:FMT.profile,version:FMT.ver,profile:{name:p.n,pkg:p.pkg,vis:p.vis,b:p.b}},null,1);

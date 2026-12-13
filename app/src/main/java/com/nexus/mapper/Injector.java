@@ -19,6 +19,8 @@ final class Injector {
     private final ArrayList<Integer> order = new ArrayList<>();
     private final SparseArray<float[]> pos = new SparseArray<>();
     private long downTime;
+    private volatile String lastError = "";
+    String lastError() { return lastError; }
 
     boolean init() {
         try {
@@ -30,8 +32,9 @@ final class Injector {
             for (Method m : iface.getMethods()) {
                 if (m.getName().equals("injectInputEvent") && m.getParameterTypes().length == 2) { inject = m; break; }
             }
-            return inject != null;
-        } catch (Throwable t) { return false; }
+            if (inject == null) { lastError = "IInputManager.injectInputEvent não encontrado"; return false; }
+            lastError = ""; return true;
+        } catch (Throwable t) { lastError = t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage()); return false; }
     }
 
     private void send(int action) {
@@ -49,8 +52,12 @@ final class Injector {
         }
         MotionEvent e = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, n, pp, pc,
                 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
-        try { inject.invoke(im, (InputEvent) e, 0); } catch (Throwable t) { /* ignora */ }
-        e.recycle();
+        try {
+            Object result = inject.invoke(im, (InputEvent) e, 0);
+            if (result instanceof Boolean && !((Boolean) result)) lastError = "Android recusou o evento de entrada";
+            else lastError = "";
+        } catch (Throwable t) { lastError = t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage()); }
+        finally { e.recycle(); }
     }
 
     synchronized void down(int id, float x, float y) {

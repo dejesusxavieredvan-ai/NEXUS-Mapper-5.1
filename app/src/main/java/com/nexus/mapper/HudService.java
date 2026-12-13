@@ -141,8 +141,7 @@ public class HudService extends Service {
                     double v = m.optDouble("temp", -1);
                     sb.append("TEMP ").append(v < 0 ? "—" : Math.round(v) + "°C").append('\n');
                 }
-                if (hz) sb.append("TELA ").append(Math.round(m.optDouble("hz", 0))).append(" Hz (taxa da tela)");
-                if (hz) sb.append('\n').append("FPS DO JOGO: indisponivel");
+                if (hz) sb.append("TELA ").append(Math.round(m.optDouble("hz", 0))).append(" Hz");
                 last = sb.toString().trim();
                 ui.post(() -> { if (tv != null && !collapsed) tv.setText(last); });
             } catch (Throwable t) { /* tenta no proximo ciclo */ }

@@ -85,13 +85,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String overlay() { return Settings.canDrawOverlays(MainActivity.this) ? "ok" : "off"; }
 
         @JavascriptInterface public void overlayAsk() {
-            runOnUiThread(() -> {
-                try {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-                } catch (Throwable t) {
-                    Toast.makeText(MainActivity.this, "Abra Configuracoes > Apps > NEXUS Mapper > Sobrepor a outros apps.", Toast.LENGTH_LONG).show();
-                }
-            });
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName()))));
         }
 
         @JavascriptInterface public String notif() {

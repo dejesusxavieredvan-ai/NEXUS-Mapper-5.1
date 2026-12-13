@@ -28,15 +28,8 @@ public final class VistaMath {
         return p;
     }
 
-    /** Converte o movimento bruto do mouse (dx, dy) em movimento da camera (aloca um array novo). */
+    /** Converte o movimento bruto do mouse (dx, dy) em movimento da camera. */
     public static float[] step(State s, float dx, float dy, Params p) {
-        float[] out = new float[2];
-        step(s, dx, dy, p, out);
-        return out;
-    }
-
-    /** Mesma conta, mas escreve em 'out' (2 posicoes) para nao alocar memoria a cada evento do mouse. */
-    public static void step(State s, float dx, float dy, Params p, float[] out) {
         float speed = (float) Math.hypot(dx, dy);
         float a = 1f + (p.accel / 100f) * Math.min(speed / 12f, 2f);
         float ox = dx * (p.sx / 50f) * p.gain * a * BASE;
@@ -45,9 +38,8 @@ public final class VistaMath {
             float k = 1f - 0.9f * (p.smooth / 100f);
             s.fx += (ox - s.fx) * k;
             s.fy += (oy - s.fy) * k;
-            out[0] = s.fx; out[1] = s.fy;
-            return;
+            return new float[]{s.fx, s.fy};
         }
-        out[0] = ox; out[1] = oy;
+        return new float[]{ox, oy};
     }
 }

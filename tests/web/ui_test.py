@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto('file://' + __import__('os').path.abspath('app/src/main/assets/index.html') + ''); pg.wait_for_timeout(700)
     ok('abre sem erro',not errs,str(errs))
-    ok('home mostra Shizuku autorizado','conectado' in pg.inner_text('#hsz').lower())
+    ok('home mostra Shizuku autorizado','Autorizado' in pg.inner_text('#hsz'))
     ok('home detecta teclado e mouse','Teclado BT' in pg.inner_text('#hkb') and 'Mouse BT' in pg.inner_text('#hms'))
     pg.screenshot(path='h1.png')
     # navegação nas 6 seções
@@ -70,10 +70,9 @@ with sync_playwright() as p:
     pg.click(f'.kb[data-id="{idsN[2]}"] .g'); pg.wait_for_timeout(150)
     ok('engrenagem da Vista mostra X e Y','horizontal (X)' in pg.inner_text('#mb') and 'vertical (Y)' in pg.inner_text('#mb'))
     pg.fill('#vsxn','80'); pg.dispatch_event('#vsxn','change'); pg.fill('#vsyn','30'); pg.dispatch_event('#vsyn','change')
-    pg.check('#vi'); pg.click('#vm'); pg.wait_for_timeout(100); ok('modo da seta começa em Clique e vira Segurar','Segurar' in pg.inner_text('#vm')); pg.click('#mb #ok'); pg.click('#tsave'); pg.wait_for_timeout(100)
+    pg.check('#vi'); pg.click('#mb #ok'); pg.click('#tsave'); pg.wait_for_timeout(100)
     saved=json.loads(pg.evaluate("localStorage.getItem('nexus3')")); lk=[x for x in saved['profiles'][0]['b'] if x['t']=='look'][0]
     ok('Vista salva X/Y/invert no perfil',lk['vs']['sx']==80 and lk['vs']['sy']==30 and lk['vs']['invY'] is True,str(lk['vs']))
-    ok('modo Segurar da Vista salvo no perfil',lk['vs'].get('mode')=='hold' and lk['vs']['invY'] is True,str(lk['vs']))
     dl=[x for x in saved['profiles'][0]['b'] if x['t']=='tap'][0]['dl']['act']
     ok('delay salvo no perfil',dl['on'] and dl['ms']==150,str(dl))
     # sensibilidade de câmera não existe fora da Vista

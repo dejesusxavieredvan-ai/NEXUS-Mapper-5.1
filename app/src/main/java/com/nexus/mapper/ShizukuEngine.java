@@ -42,17 +42,25 @@ final class ShizukuEngine {
     private static final ArrayList<String[]> LOG = new ArrayList<>();
     private static volatile IBinder shell;
     private static volatile CountDownLatch latch;
+    private static volatile String connectionError = "";
+    private static final IBinder.DeathRecipient DEATH = () -> {
+        shell = null;
+        add("(binder morreu)", -6, "serviço Shizuku morreu; conecte novamente");
+    };
     private static Shizuku.UserServiceArgs args;
 
     private static final ServiceConnection CONN = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName n, IBinder b) {
             shell = b;
+            connectionError = "";
+            try { b.linkToDeath(DEATH, 0); } catch (Throwable t) { connectionError = "linkToDeath: " + t.getMessage(); }
             CountDownLatch l = latch;
             if (l != null) l.countDown();
         }
 
         @Override public void onServiceDisconnected(ComponentName n) {
-            shell = null;
+            IBinder old = shell; shell = null;
+            if (old != null) try { old.unlinkToDeath(DEATH, 0); } catch (Throwable ignored) { }
             add("(serviço desconectado)", -4, "o Shizuku encerrou a conexão; tente novamente");
         }
     };
@@ -84,9 +92,16 @@ final class ShizukuEngine {
             args = new Shizuku.UserServiceArgs(new ComponentName(c.getPackageName(), ShellService.class.getName()))
                     .processNameSuffix("nexus_shell").tag("com.nexus.mapper.shell").daemon(false).version(2);
             Shizuku.bindUserService(args, CONN);
-            return latch.await(4, TimeUnit.SECONDS) && shell != null;
+            boolean connected = latch.await(6, TimeUnit.SECONDS) && shell != null && shell.pingBinder();
+            if (!connected) { try { if (args != null) Shizuku.unbindUserService(args, CONN, true); } catch (Throwable ignored) { } }
+            return connected;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            add("(conectar)", -4, "conexão interrompida");
+            return false;
         } catch (Throwable t) {
-            add("(conectar)", -4, t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage()));
+            connectionError = t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage());
+            add("(conectar)", -4, connectionError);
             return false;
         }
     }
@@ -95,7 +110,8 @@ final class ShizukuEngine {
         try {
             if (args != null) Shizuku.unbindUserService(args, CONN, true);
         } catch (Throwable t) { /* ignora */ }
-        shell = null;
+        IBinder old = shell; shell = null;
+        if (old != null) try { old.unlinkToDeath(DEATH, 0); } catch (Throwable ignored) { }
         add("(desconectar)", 0, "serviço de shell encerrado pelo usuário");
     }
 
@@ -132,7 +148,10 @@ final class ShizukuEngine {
             try {
                 d.writeInterfaceToken(ShellService.DESCRIPTOR);
                 d.writeString(cmd);
-                shell.transact(ShellService.TRANSACTION_EXEC, d, r, 0);
+                IBinder target = shell;
+                if (target == null || !target.pingBinder()) return res(false, -6, "Serviço Shizuku desconectado.");
+                boolean handled = target.transact(ShellService.TRANSACTION_EXEC, d, r, 0);
+                if (!handled) return res(false, -7, "O serviço Shizuku não reconheceu a operação.");
                 r.readException();
                 String out = r.readString();
                 int code = r.readInt();
@@ -144,7 +163,7 @@ final class ShizukuEngine {
             }
         } catch (Throwable t) {
             add(String.valueOf(cmd), -5, String.valueOf(t.getMessage()));
-            return res(false, -5, "Erro: " + t.getMessage());
+            return res(false, -5, t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage()));
         }
     }
 

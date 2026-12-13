@@ -10,6 +10,6 @@
 ```
 * `t`: `tap | toggle | turbo | stick | look`. Posições `x`,`y` em % da tela; `s` em px (28–110).
 * `dl.*.ms`: inteiros de 0 a 5000 (o limite do usuário é aplicado na interface e pelo nativo via `DelayPolicy.clamp`).
-* `vs`: `sx,sy` 1–100; `smooth` 0–90; `accel` 0–100; `gain` 0,1–5; `mode` `click`|`hold` (v5.1; ausente = `click`).
+* `vs`: `sx,sy` 1–100; `smooth` 0–90; `accel` 0–100; `gain` 0,1–5.
 * Backup completo: `{ "format":"nexus-backup", "version":1, "profiles":[…], "settings":{…} }`.
 * Importação valida formato, versão e **sanitiza** todos os campos (valores fora do limite são cortados, no máximo 60 controles por perfil).

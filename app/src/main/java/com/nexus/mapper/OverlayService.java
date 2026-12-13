@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
-import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
@@ -55,7 +54,6 @@ public class OverlayService extends Service {
         Runnable loop;
         JSONObject dl, vs;                       // atrasos e Vista (guardados como vieram)
         boolean actOn, repOn, holdOn, debOn;
-        boolean lookHold;                        // Vista: true = segurar a tecla inverte a seta enquanto estiver apertada
         int actMs, repMs, holdMs, debMs;
         long lastAct;
         VistaMath.Params vp = new VistaMath.Params();
@@ -75,7 +73,6 @@ public class OverlayService extends Service {
                 vp.smooth = (float) vs.optDouble("smooth", 0); vp.accel = (float) vs.optDouble("accel", 0);
                 vp.gain = (float) vs.optDouble("gain", 1); vp.invY = vs.optBoolean("invY", false);
                 VistaMath.clamp(vp);
-                lookHold = "hold".equals(vs.optString("mode", "click"));
             }
         }
     }
@@ -84,32 +81,10 @@ public class OverlayService extends Service {
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
-    private int[] scrCache;
-
-    /** Tamanho real da tela em pixels. Fica em cache (antes era recalculado a cada evento do mouse). */
     private int[] scr() {
-        int[] c = scrCache;
-        if (c == null) {
-            DisplayMetrics d = new DisplayMetrics();
-            ((DisplayManager) getSystemService(Context.DISPLAY_SERVICE)).getDisplay(0).getRealMetrics(d);
-            c = scrCache = new int[]{d.widthPixels, d.heightPixels};
-        }
-        return c;
-    }
-
-    @Override public void onConfigurationChanged(Configuration cfg) {
-        super.onConfigurationChanged(cfg);
-        scrCache = null;                                   // rotacao / mudanca de tamanho
-        if (capture != null) { removeTouch(); addTouch(); capture.invalidate(); }
-    }
-
-    /** Adiciona uma camada sobre o jogo sem derrubar o app se o Android recusar (permissao revogada etc.). */
-    private boolean addWin(View v, WindowManager.LayoutParams lp) {
-        try { wm.addView(v, lp); return true; }
-        catch (Throwable t) {
-            toast("Nao consegui abrir a camada sobre o jogo (" + t.getClass().getSimpleName() + "). Confira a permissao de sobreposicao.");
-            return false;
-        }
+        DisplayMetrics d = new DisplayMetrics();
+        ((DisplayManager) getSystemService(Context.DISPLAY_SERVICE)).getDisplay(0).getRealMetrics(d);
+        return new int[]{d.widthPixels, d.heightPixels};
     }
 
     private void toast(String m) { Toast.makeText(this, m, Toast.LENGTH_LONG).show(); }
@@ -128,17 +103,16 @@ public class OverlayService extends Service {
                 toast("Ative o Shizuku e permita o NEXUS."); stopSelf(); return START_NOT_STICKY;
             }
         } catch (Throwable t) { toast("Shizuku indisponivel"); stopSelf(); return START_NOT_STICKY; }
-        if (!inj.init()) { toast("Nao consegui ligar a injecao de toques (Android bloqueou)."); stopSelf(); return START_NOT_STICKY; }
+        if (!inj.init()) { toast("Falha ao iniciar injeção: " + inj.lastError()); stopSelf(); return START_NOT_STICKY; }
         running = true;
         load();
-        if (!addBubble()) { running = false; stopSelf(); return START_NOT_STICKY; }
+        addBubble();
         addCapture();
         return START_NOT_STICKY;
     }
 
     @Override
     public void onDestroy() {
-        h.removeCallbacksAndMessages(null);
         removeCapture();
         try { if (editor != null) wm.removeView(editor); } catch (Throwable t) { }
         try { if (bubble != null) wm.removeView(bubble); } catch (Throwable t) { }
@@ -165,7 +139,7 @@ public class OverlayService extends Service {
                 b.readExtras(j);
                 btns.add(b);
             }
-        } catch (Exception e) { toast("Nao consegui ler o mapa de teclas salvo (" + e.getClass().getSimpleName() + ")."); }
+        } catch (Exception e) { }
     }
 
     private void persist() {
@@ -184,7 +158,7 @@ public class OverlayService extends Service {
             o.put("b", a);
             android.content.SharedPreferences sp = getSharedPreferences("nx", 0);
             sp.edit().putString("map", o.toString()).putLong("rev", sp.getLong("rev", 0) + 1).apply();
-        } catch (Exception e) { toast("Nao consegui salvar as teclas (" + e.getClass().getSimpleName() + ")."); }
+        } catch (Exception e) { }
     }
 
     static String keyName(int k) {
@@ -226,7 +200,7 @@ public class OverlayService extends Service {
         bt.setBackground(g);
     }
 
-    private boolean addBubble() {
+    private void addBubble() {
         bubble = new LinearLayout(this);
         bubble.setOrientation(LinearLayout.VERTICAL);
         bt = tv("N", 0xCC8B5CF6, 23);
@@ -280,7 +254,7 @@ public class OverlayService extends Service {
             }
         });
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        return addWin(bubble, bp);
+        wm.addView(bubble, bp);
     }
 
     private void toggleSuspend() {
@@ -297,7 +271,7 @@ public class OverlayService extends Service {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                         | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
-        if (!addWin(capture, p)) { capture = null; return; }
+        wm.addView(capture, p);
         capture.requestFocus();
         addTouch();
     }
@@ -331,7 +305,7 @@ public class OverlayService extends Service {
         AlertDialog d = new AlertDialog.Builder(new ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_Dialog_Alert))
                 .setTitle(title).setItems(items, l).create();
         d.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
-        try { d.show(); } catch (Throwable t) { toast("Nao consegui abrir o menu (" + t.getClass().getSimpleName() + ")."); }
+        d.show();
     }
 
     private void chooseType(final Btn b) {
@@ -359,44 +333,14 @@ public class OverlayService extends Service {
         });
     }
 
-    /** Configuracao individual do item selecionado no editor do jogo (engrenagem). So altera este item. */
-    private void configBtn(final Btn b) {
-        final ArrayList<String> names = new ArrayList<>();
-        final ArrayList<Runnable> acts = new ArrayList<>();
-        if (b.t.equals("look")) {
-            names.add("Tecla que prende/solta a seta"); acts.add(() -> chooseKey(b, true));
-            names.add(b.lookHold ? "Modo: SEGURAR (tocar para usar CLIQUE)" : "Modo: CLIQUE (tocar para usar SEGURAR)");
-            acts.add(() -> setLookMode(b, !b.lookHold));
-        } else if (!b.t.equals("stick")) {
-            names.add("Trocar tecla ou botão"); acts.add(() -> chooseKey(b, false));
-        }
-        names.add("Tamanho maior"); acts.add(() -> { b.s = Math.min(110, b.s + 6); });
-        names.add("Tamanho menor"); acts.add(() -> { b.s = Math.max(28, b.s - 6); });
-        names.add("Tipo do botão…"); acts.add(() -> chooseType(b));
-        names.add("Remover este botão"); acts.add(() -> { int i = btns.indexOf(b); if (i >= 0) btns.remove(i); });
-        names.add("(Atrasos e sensibilidade: ⚙ do mesmo controle no app)"); acts.add(() -> { });
-        dlg("Configurar: " + b.l, names.toArray(new String[0]), (d, w) -> { acts.get(w).run(); if (editor != null) editor.invalidate(); });
-    }
-
-    private void setLookMode(Btn b, boolean hold) {
-        try {
-            JSONObject v = b.vs != null ? b.vs : new JSONObject();
-            v.put("mode", hold ? "hold" : "click");
-            b.vs = v; b.lookHold = hold;
-            toast(hold ? "Vista: SEGURAR a tecla inverte a seta enquanto apertada." : "Vista: CLIQUE alterna presa/solta.");
-        } catch (Exception e) { toast("Nao consegui mudar o modo."); }
-    }
-
-    private void setView(boolean on) { setView(on, false); }
-
-    private void setView(boolean on, boolean quiet) {
+    private void setView(boolean on) {
         viewOn = on;
         if (capture instanceof Cap) {
             Cap c = (Cap) capture;
             if (on) c.requestPointerCapture(); else { c.releasePointerCapture(); c.stopAim(); }
         }
         if (bView != null) bView.setText(on ? "🖱 Soltar seta" : "🖱 Prender seta");
-        if (!quiet) toast(on ? "Seta presa: o mouse move a câmera" : "Seta solta: clique nos ícones");
+        toast(on ? "Seta presa: o mouse move a câmera" : "Seta solta: clique nos ícones");
     }
 
     private void saveVis() {
@@ -513,7 +457,8 @@ public class OverlayService extends Service {
             p.gravity = Gravity.TOP | Gravity.START;
             p.x = Math.round(b.x / 100f * s[0] - size / 2f);
             p.y = Math.round(b.y / 100f * s[1] - size / 2f);
-            if (addWin(v, p)) tviews.add(v);
+            wm.addView(v, p);
+            tviews.add(v);
         }
     }
 
@@ -522,53 +467,25 @@ public class OverlayService extends Service {
         tviews.clear();
     }
 
-    private static final String[] MB_NAMES = {"Mouse Esq", "Mouse Dir", "Mouse Meio", "Mouse Lat 1", "Mouse Lat 2"};
-    private static final int[] MB_BITS = {1, 2, 4, 8, 16};
-
     class Cap extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int last = 0;
-        private boolean holdActive = false, holdPrev = true;
-        private VistaMath.Params aimParams = new VistaMath.Params();
-        private final AimController ctl = new AimController(new AimController.Sink() {
-            @Override public void down(int id, float x, float y) { inj.down(id, x, y); }
-            @Override public void move(int id, float x, float y) { inj.move(id, x, y); }
-            @Override public void up(int id) { inj.up(id); }
-        });
-        private final Runnable idle = () -> ctl.stop();
+        private boolean aimOn = false;
+        private float ax, ay;
+        private final VistaMath.State vst = new VistaMath.State();
+        private final Runnable idle = () -> { if (aimOn) { inj.up(0); aimOn = false; } };
 
         Cap(Context c) { super(c); setFocusable(true); setFocusableInTouchMode(true); }
 
-        @Override public void onWindowFocusChanged(boolean f) {
-            super.onWindowFocusChanged(f);
-            if (f) { if (viewOn) requestPointerCapture(); }
-            else releaseAll();            // sem foco o Android nao entrega mais o "soltar": nada pode ficar preso
-        }
-
-        /** O Android tirou ou devolveu a captura do ponteiro: solta a mira e os botoes do mouse que estavam apertados. */
-        @Override public void onPointerCaptureChange(boolean has) {
-            super.onPointerCaptureChange(has);
-            if (has) return;
-            ctl.stop(); removeCallbacks(idle);
-            for (int i = 0; i < MB_NAMES.length; i++) if ((last & MB_BITS[i]) != 0) press(MB_NAMES[i], false);
-            last = 0;
-        }
-
+        @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f && viewOn) requestPointerCapture(); }
         @Override protected void onDraw(Canvas c) { if (vis) drawBtns(c, p, 60); }
         @Override protected void onDetachedFromWindow() {
             releaseAll(); removeCallbacks(idle); super.onDetachedFromWindow();
         }
 
-        private void releaseAll() {
-            ctl.stop(); removeCallbacks(idle); last = 0;
-            if (holdActive) {                 // estava no modo "segurar": volta ao estado anterior da seta
-                holdActive = false; viewOn = holdPrev;
-                if (bView != null) bView.setText(viewOn ? "🖱 Soltar seta" : "🖱 Prender seta");
-            }
-            resetAll();
-        }
+        private void releaseAll() { resetAll(); aimOn = false; }
 
-        private void stopAim() { ctl.stop(); removeCallbacks(idle); }
+        private void stopAim() { if (aimOn) { inj.up(0); aimOn = false; } removeCallbacks(idle); }
 
         private boolean has(String n) {
             for (Btn b : btns) {
@@ -588,11 +505,7 @@ public class OverlayService extends Service {
                     if (n.equals(b.kr)) { b.sr = down; hit = true; }
                     if (hit) stick(i);
                 } else if (b.t.equals("look")) {
-                    if (!b.k.equals(n)) continue;
-                    if (b.lookHold) {         // segurar: inverte enquanto a tecla estiver apertada, solta = volta ao anterior
-                        if (down && !holdActive) { holdActive = true; holdPrev = viewOn; setView(!viewOn, true); }
-                        else if (!down && holdActive) { holdActive = false; setView(holdPrev, true); }
-                    } else if (down) setView(!viewOn);
+                    if (b.k.equals(n) && down) setView(!viewOn);
                 } else if (b.k.equals(n)) act(i, down);
             }
         }
@@ -611,34 +524,28 @@ public class OverlayService extends Service {
             return true;
         }
 
-        /** Le o centro, o raio e os ajustes da Vista (so quando um novo toque virtual vai comecar). */
-        private void refreshAim() {
+        private void aim(float dx, float dy) {
             int[] s = scr();
             float cx = 0.72f * s[0], cy = 0.46f * s[1];
             VistaMath.Params vp = new VistaMath.Params();
             for (Btn b : btns) if (b.k.equals("Mouse Mover") || b.t.equals("look")) { cx = b.x / 100f * s[0]; cy = b.y / 100f * s[1]; vp = b.vp; }
-            ctl.setAnchor(cx, cy, Math.min(s[0], s[1]) * 0.2f);
-            aimParams = vp;
-        }
-
-        private void aim(float dx, float dy) {
-            if (!ctl.active()) refreshAim();
-            ctl.onDelta(dx, dy, aimParams);
+            float r = Math.min(s[0], s[1]) * 0.2f;
+            if (!aimOn) { ax = cx; ay = cy; inj.down(0, ax, ay); aimOn = true; vst.reset(); }
+            float[] mv = VistaMath.step(vst, dx, dy, vp);
+            ax += mv[0]; ay += mv[1];
+            if (Math.hypot(ax - cx, ay - cy) > r) { inj.up(0); aimOn = false; }
+            else inj.move(0, ax, ay);
             removeCallbacks(idle); postDelayed(idle, 140);
         }
 
         @Override public boolean onCapturedPointerEvent(MotionEvent e) {
+            String[] names = {"Mouse Esq", "Mouse Dir", "Mouse Meio", "Mouse Lat 1", "Mouse Lat 2"};
+            int[] bits = {1, 2, 4, 8, 16};
             int bs = e.getButtonState(), ch = bs ^ last;
-            for (int i = 0; i < MB_NAMES.length; i++) if ((ch & MB_BITS[i]) != 0) press(MB_NAMES[i], (bs & MB_BITS[i]) != 0);
+            for (int i = 0; i < 5; i++) if ((ch & bits[i]) != 0) press(names[i], (bs & bits[i]) != 0);
             last = bs;
             int a = e.getActionMasked();
-            if (a == MotionEvent.ACTION_MOVE || a == MotionEvent.ACTION_HOVER_MOVE) {
-                // Com ponteiro capturado cada amostra e um deslocamento relativo. O Android junta varias amostras
-                // num evento so quando o app demora; somar o historico evita perder movimento.
-                float sx = e.getX(), sy = e.getY();
-                for (int i = 0, n = e.getHistorySize(); i < n; i++) { sx += e.getHistoricalX(i); sy += e.getHistoricalY(i); }
-                aim(sx, sy);
-            }
+            if (a == MotionEvent.ACTION_MOVE || a == MotionEvent.ACTION_HOVER_MOVE) aim(e.getX(), e.getY());
             if (a == MotionEvent.ACTION_SCROLL) {
                 final String n = e.getAxisValue(MotionEvent.AXIS_VSCROLL) > 0 ? "Scroll ↑" : "Scroll ↓";
                 press(n, true); postDelayed(() -> press(n, false), 70);
@@ -655,15 +562,13 @@ public class OverlayService extends Service {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
-        if (!addWin(editor, p)) { editor = null; if (!suspended) addCapture(); return; }
+        wm.addView(editor, p);
         editor.requestFocus();
     }
 
     private void closeEdit() {
         awaitTarget = null;
-        int before = btns.size();
         btns.removeIf(b -> b.k.equals("?"));
-        if (before != btns.size()) toast((before - btns.size()) + " botao(oes) sem tecla escolhida nao foi(ram) salvo(s).");
         persist();
         try { wm.removeView(editor); } catch (Throwable t) { }
         editor = null;
@@ -675,7 +580,7 @@ public class OverlayService extends Service {
         private int sel = -1;
         private long lastUp = 0;
         private float ux, uy, lx, ly;
-        private boolean moved, swallow;
+        private boolean moved;
 
         Edt(Context c) { super(c); setFocusable(true); setFocusableInTouchMode(true); }
 
@@ -692,13 +597,6 @@ public class OverlayService extends Service {
                 Btn b = btns.get(sel);
                 p.setStyle(Paint.Style.STROKE); p.setColor(0xFFEC4899); p.setStrokeWidth(dp(3));
                 c.drawCircle(b.x / 100f * s[0], b.y / 100f * s[1], dp(b.s) * 0.62f, p);
-                // engrenagem (configurar) e X (remover) ao lado do item selecionado
-                float[] g = badge(b, true), xx = badge(b, false);
-                p.setStyle(Paint.Style.FILL); p.setColor(0xFFF59E0B); c.drawCircle(g[0], g[1], dp(15), p);
-                p.setColor(0xFFEF4444); c.drawCircle(xx[0], xx[1], dp(15), p);
-                p.setColor(0xFFFFFFFF); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(dp(17));
-                c.drawText("⚙", g[0], g[1] + dp(6), p);
-                c.drawText("✕", xx[0], xx[1] + dp(6), p);
             }
             p.setStyle(Paint.Style.FILL); p.setColor(0xFF8B5CF6);
             c.drawRoundRect(s[0] - dp(130), dp(8), s[0] - dp(8), dp(52), dp(12), dp(12), p);
@@ -706,15 +604,7 @@ public class OverlayService extends Service {
             c.drawText("✓ Salvar", s[0] - dp(69), dp(36), p);
             p.setTextAlign(Paint.Align.LEFT); p.setTextSize(dp(13));
             c.drawText(awaitTarget != null ? "Toque onde fica o botão do jogo (alvo)"
-                    : "Toque 2x numa área vazia: nova tecla  ·  toque numa tecla: ⚙ configurar / ✕ remover", dp(16), dp(36), p);
-        }
-
-        /** Posicao da engrenagem (gear=true) ou do X ao lado do item selecionado, sempre dentro da tela. */
-        private float[] badge(Btn b, boolean gear) {
-            int[] s = scr();
-            float cx = b.x / 100f * s[0], cy = b.y / 100f * s[1], r = dp(b.s) * 0.62f;
-            float x = cx + (gear ? 1 : -1) * r * 0.8f, y = cy - r * 0.8f;
-            return new float[]{Math.max(dp(16), Math.min(s[0] - dp(16), x)), Math.max(dp(60), Math.min(s[1] - dp(16), y))};
+                    : "Toque 2x numa área vazia: nova tecla  ·  2x numa tecla: mudar", dp(16), dp(36), p);
         }
 
         private int hitIndex(float x, float y) {
@@ -729,23 +619,12 @@ public class OverlayService extends Service {
         @Override public boolean onTouchEvent(MotionEvent e) {
             int[] s = scr();
             float x = e.getX(), y = e.getY();
-            if (swallow) {                                   // gesto que comecou numa engrenagem / X
-                int am = e.getActionMasked();
-                if (am == MotionEvent.ACTION_UP || am == MotionEvent.ACTION_CANCEL) swallow = false;
-                return true;
-            }
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     if (x > s[0] - dp(130) && y < dp(56)) { closeEdit(); return true; }
                     if (awaitTarget != null) {
                         awaitTarget.tx = x / s[0] * 100f; awaitTarget.ty = y / s[1] * 100f;
                         awaitTarget = null; invalidate(); return true;
-                    }
-                    if (sel >= 0 && sel < btns.size()) {
-                        Btn cur = btns.get(sel);
-                        float[] g = badge(cur, true), xx = badge(cur, false);
-                        if (Math.hypot(x - g[0], y - g[1]) < dp(22)) { swallow = true; configBtn(cur); invalidate(); return true; }
-                        if (Math.hypot(x - xx[0], y - xx[1]) < dp(22)) { swallow = true; btns.remove(sel); sel = -1; invalidate(); return true; }
                     }
                     sel = hitIndex(x, y); moved = false; lx = x; ly = y;
                     break;

@@ -5,5 +5,3 @@
 
 **Manuais no aparelho (checklist)**
 1. Instalar APK; ícone NEXUS aparece. 2. Início mostra o estado real do Shizuku. 3. Autorizar → "Autorizado". 4. Permitir sobreposição. 5. Editor: adicionar W, mover, redimensionar, ⚙ delay, ✕ excluir, Salvar, fechar e reabrir o app. 6. Jogar: bolinha N aparece; tecla vira toque; Vista move a câmera com mouse físico. 7. Dispositivo → Capacidades. 8. HUD liga/desliga pela notificação.
-
-**v5.1 (auditoria)** — `AimControllerTest` (6 casos: conservação do movimento em reposicionamentos, delta gigante, parar, 5.000 ciclos captura/solta, suavização). Rodado aqui com JDK 21 e um JUnit simulado (17/17 com DelayPolicy e VistaMath); no Actions roda com o JUnit real. Suíte web: 59 verificações, 0 falhas. Registros em `docs/evidencias/`.
